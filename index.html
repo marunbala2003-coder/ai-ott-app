@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StreamAI - Premium OTT & AI Film Creator</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --netflix-red: #E50914;
+            --netflix-black: #141414;
+            --card-shadow: 0 8px 16px rgba(0,0,0,0.5);
+            --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Roboto', sans-serif;
+        }
+
+        body {
+            background-color: var(--netflix-black);
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        /* --- Header & Search --- */
+        header {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            padding: 20px 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(to bottom, rgba(0,0,0,0.8) 0%, transparent 100%);
+            transition: var(--transition);
+        }
+
+        header.scrolled {
+            background-color: var(--netflix-black);
+        }
+
+        .logo {
+            color: var(--netflix-red);
+            font-size: 2rem;
+            font-weight: bold;
+            text-decoration: none;
+            letter-spacing: 2px;
+        }
+
+        .search-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .search-bar {
+            background: rgba(0,0,0,0.6);
+            border: 1px solid #fff;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 4px;
+            outline: none;
+            width: 250px;
+            transition: var(--transition);
+        }
+
+        .search-bar:focus {
+            width: 350px;
+            background: black;
+        }
+
+        /* --- Hero Banner --- */
+        .hero {
+            height: 85vh;
+            background: linear-gradient(to right, rgba(0,0,0,0.8) 20%, transparent 100%), 
+                        url('https://images.unsplash.com/photo-1626814026160-2237a95fc5a0?auto=format&fit=crop&w=1920&q=80');
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            align-items: center;
+            padding: 0 50px;
+        }
+
+        .hero-content {
+            max-width: 600px;
+        }
+
+        .hero-content h1 {
+            font-size: 4rem;
+            margin-bottom: 20px;
+        }
+
+        .hero-content p {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 15px;
+            transition: var(--transition);
+        }
+
+        .btn-play { background-color: #fff; color: #000; }
+        .btn-play:hover { background-color: rgba(255,255,255,0.7); }
+
+        /* --- Categories & Cards --- */
+        .content-wrapper {
+            padding: 20px 50px;
+            margin-top: -100px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .category-row {
+            margin-bottom: 40px;
+        }
+
+        .category-row h2 {
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        .movie-grid {
+            display: flex;
+            gap: 15px;
+            overflow-x: auto;
+            padding-bottom: 20px;
+            scrollbar-width: none;
+        }
+
+        .movie-grid::-webkit-scrollbar { display: none; }
+
+        .movie-card {
+            flex: 0 0 200px;
+            height: 300px;
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: var(--card-shadow);
+        }
+
+        .movie-card:hover {
+            transform: scale(1.1);
+            z-index: 20;
+        }
+
+        .movie-card img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .card-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px;
+            background: linear-gradient(transparent, rgba(0,0,0,0.9));
+            opacity: 0;
+            transition: var(--transition);
+        }
+
+        .movie-card:hover .card-overlay { opacity: 1; }
+
+        .card-title { font-weight: bold; font-size: 0.9rem; margin-bottom: 5px; }
+        .card-rating { color: #46d369; font-size: 0.8rem; margin-bottom: 10px; }
+
+        .play-small {
+            background: var(--netflix-red);
+            border: none;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        /* --- Video Player Popup --- */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 2000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.95);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            position: relative;
+            width: 80%;
+            max-width: 900px;
+            background: #000;
+        }
+
+        .close-modal {
+            position: absolute;
+            top: -40px;
+            right: 0;
+            color: #fff;
+            font-size: 30px;
+            cursor: pointer;
+        }
+
+        video { width: 100%; border-radius: 8px; }
+
+        /* --- AI Chatbox --- */
+        .ai-chat-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 60px;
+            height: 60px;
+            background-color: var(--netflix-red);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            z-index: 1500;
+            transition: var(--transition);
+        }
+
+        .ai-chat-btn:hover { transform: scale(1.1); }
+
+        .chatbox {
+            display: none;
+            position: fixed;
+            bottom: 100px;
+            right: 30px;
+            width: 380px;
+            height: 500px;
+            background-color: #1f1f1f;
+            border-radius: 12px;
+            flex-direction: column;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            z-index: 1501;
+            overflow: hidden;
+            border: 1px solid #333;
+        }
+
+        .chat-header {
+            padding: 15px;
+            background-color: var(--netflix-red);
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .chat-body {
+            flex: 1;
+            padding: 15px;
+            overflow-y: auto;
+            font-size: 0.9rem;
+            color: #ddd;
+        }
+
+        .chat-footer {
+            padding: 10px;
+            background-color: #2a2a2a;
+            display: flex;
+            gap: 10px;
+        }
+
+        .chat-input {
+            flex: 1;
+            background: #333;
+            border: none;
+            color: white;
+            padding: 10px;
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .send-btn {
+            background: var(--netflix-red);
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .ai-output {
+            background: #333;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            line-height: 1.4;
+        }
+
+        .create-film-btn {
+            background: #fff;
+            color: #000;
+            font-weight: bold;
+            border: none;
+            padding: 10px;
+            width: 100%;
+            border-radius: 4px;
+            margin-top: 10px;
+            cursor: pointer;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            header { padding: 15px 20px; }
+            .hero-content h1 { font-size: 2.5rem; }
+            .content-wrapper { padding: 15px 20px; margin-top: -50px; }
+            .chatbox { width: calc(100% - 40px); bottom: 100px; right: 20px; }
+            .search-bar { width: 150px; }
+            .search-bar:focus { width: 200px; }
+        }
+    </style>
+</head>
+<body>
+
+    <header id="main-header">
+        <a href="#" class="logo">STREAM AI</a>
+        <div class="search-container">
+            <input type="text" class="search-bar" placeholder="Movies, Genres, Stories..." id="searchInput">
+        </div>
+    </header>
+
+    <div class="hero">
+        <div class="hero-content">
+            <h1>Stranger Things</h1>
+            <p>When a young boy vanishes, a small town uncovers a mystery involving secret experiments, terrifying supernatural forces and one strange little girl.</p>
+            <button class="btn btn-play" onclick="playMovie('Stranger Things')">▶ Play</button>
+            <button class="btn" style="background: rgba(109, 109, 110, 0.7); color: white;">ⓘ More Info</button>
+        </div>
+    </div>
+
+    <div class="content-wrapper">
+        <div id="movieSections">
+            <!-- Categories will be generated by JS -->
+        </div>
+    </div>
+
+    <!-- Video Modal -->
+    <div id="videoModal" class="modal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal()">&times;</span>
+            <video id="mainVideo" controls>
+                <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+    </div>
+
+    <!-- AI Chatbox -->
+    <div class="ai-chat-btn" onclick="toggleChat()">
+        <svg fill="#fff" height="30" viewBox="0 0 24 24" width="30"><path d="M21 6h-2v9H6v2c0 .55.45 1 1 1h11l4 4V7c0-.55-.45-1-1-1zm-4 6V3c0-.55-.45-1-1-1H3c-.55 0-1 .45-1 1v14l4-4h10c.55 0 1-.45 1-1z"/></svg>
+    </div>
+
+    <div class="chatbox" id="chatBox">
+        <div class="chat-header">
+            <span>AI Film Creator</span>
+            <span style="cursor:pointer" onclick="toggleChat()">&times;</span>
+        </div>
+        <div class="chat-body" id="chatBody">
+            <div class="ai-output">
+                Hello! Share your movie idea in any language (Tamil, Hindi, English). I will convert it into a short film screenplay for you.
+            </div>
+        </div>
+        <div class="chat-footer">
+            <input type="text" class="chat-input" id="chatInput" placeholder="Type your story idea...">
+            <button class="send-btn" onclick="processAIInput()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        // Movie Data
+        const movieData = {
+            "Trending": [
+                { title: "Squid Game", rating: "9.5", img: "https://images.unsplash.com/photo-1627850604058-52e40de1b847?w=400" },
+                { title: "Inception", rating: "9.8", img: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=400" },
+                { title: "Dark", rating: "9.2", img: "https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=400" },
+                { title: "Interstellar", rating: "9.9", img: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=400" }
+            ],
+            "Tamil Movies": [
+                { title: "Vikram", rating: "9.1", img: "https://images.unsplash.com/photo-1598899139739-c445f1c5c56d?w=400" },
+                { title: "Ponniyin Selvan", rating: "8.9", img: "https://images.unsplash.com/photo-1616530940355-351fabd9524b?w=400" },
+                { title: "Jai Bhim", rating: "9.4", img: "https://images.unsplash.com/photo-1535016120720-40c646bebbfc?w=400" }
+            ],
+            "Hindi Movies": [
+                { title: "Pathaan", rating: "8.5", img: "https://images.unsplash.com/photo-1594909122845-11baa439b7bf?w=400" },
+                { title: "Dangal", rating: "9.3", img: "https://images.unsplash.com/photo-1542204172-3c3501648a80?w=400" },
+                { title: "Brahmastra", rating: "8.2", img: "https://images.unsplash.com/photo-1596727147705-61a532a659bd?w=400" }
+            ],
+            "English Movies": [
+                { title: "The Batman", rating: "8.7", img: "https://images.unsplash.com/photo-1509248961158-e54f6934749c?w=400" },
+                { title: "Dune", rating: "8.8", img: "https://images.unsplash.com/photo-1635805737707-575885ab0820?w=400" },
+                { title: "Avatar 2", rating: "8.4", img: "https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=400" }
+            ],
+            "Korean Movies": [
+                { title: "Parasite", rating: "9.6", img: "https://images.unsplash.com/photo-1533928298208-27ff66555d8d?w=400" },
+                { title: "Oldboy", rating: "9.0", img: "https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?w=400" },
+                { title: "Train to Busan", rating: "8.9", img: "https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?w=400" }
+            ],
+            "International Movies": [
+                { title: "Money Heist", rating: "9.4", img: "https://images.unsplash.com/photo-1585951237318-9ea5e175b891?w=400" },
+                { title: "Elite", rating: "8.1", img: "https://images.unsplash.com/photo-1621607512214-68297480165e?w=400" },
+                { title: "Lupin", rating: "8.6", img: "https://images.unsplash.com/photo-1485846234645-a62644f84728?w=400" }
+            ]
+        };
+
+        // Initialize App
+        function init() {
+            renderMovies(movieData);
+            window.addEventListener('scroll', () => {
+                const header = document.getElementById('main-header');
+                if (window.scrollY > 50) header.classList.add('scrolled');
+                else header.classList.remove('scrolled');
+            });
+
+            // Search Logic
+            document.getElementById('searchInput').addEventListener('input', (e) => {
+                const term = e.target.value.toLowerCase();
+                const filtered = {};
+                for (let cat in movieData) {
+                    const matches = movieData[cat].filter(m => m.title.toLowerCase().includes(term));
+                    if (matches.length) filtered[cat] = matches;
+                }
+                renderMovies(filtered);
+            });
+        }
+
+        function renderMovies(data) {
+            const container = document.getElementById('movieSections');
+            container.innerHTML = '';
+            for (let category in data) {
+                const row = document.createElement('div');
+                row.className = 'category-row';
+                row.innerHTML = `<h2>${category}</h2><div class="movie-grid"></div>`;
+                const grid = row.querySelector('.movie-grid');
+                data[category].forEach(movie => {
+                    const card = document.createElement('div');
+                    card.className = 'movie-card';
+                    card.innerHTML = `
+                        <img src="${movie.img}" alt="${movie.title}">
+                        <div class="card-overlay">
+                            <div class="card-title">${movie.title}</div>
+                            <div class="card-rating">Rating: ${movie.rating} ⭐</div>
+                            <button class="play-small" onclick="playMovie('${movie.title}')">Play</button>
+                        </div>
+                    `;
+                    grid.appendChild(card);
+                });
+                container.appendChild(row);
+            }
+        }
+
+        // Player Controls
+        function playMovie(title) {
+            document.getElementById('videoModal').style.display = 'flex';
+            document.getElementById('mainVideo').play();
+        }
+
+        function closeModal() {
+            document.getElementById('videoModal').style.display = 'none';
+            document.getElementById('mainVideo').pause();
+        }
+
+        // AI Logic
+        function toggleChat() {
+            const cb = document.getElementById('chatBox');
+            cb.style.display = (cb.style.display === 'flex') ? 'none' : 'flex';
+        }
+
+        function detectLang(text) {
+            if (/[\u0B80-\u0BFF]/.test(text)) return 'Tamil';
+            if (/[\u0900-\u097F]/.test(text)) return 'Hindi';
+            return 'English';
+        }
+
+        function processAIInput() {
+            const input = document.getElementById('chatInput');
+            const body = document.getElementById('chatBody');
+            if (!input.value) return;
+
+            const lang = detectLang(input.value);
+            const userMsg = document.createElement('div');
+            userMsg.innerHTML = `<b>You:</b> ${input.value}`;
+            userMsg.style.marginBottom = "10px";
+            body.appendChild(userMsg);
+
+            let aiResp = "";
+            if (lang === 'Tamil') {
+                aiResp = `உங்கள் கதையை நான் கண்டறிந்துவிட்டேன். அருமையான யோசனை! இதை திரைப்படமாக மாற்றத் தயாரா?`;
+            } else if (lang === 'Hindi') {
+                aiResp = `आपकी कहानी का विचार बहुत अच्छा है! क्या आप इसे एक फिल्म स्क्रिप्ट में बदलना चाहते हैं?`;
+            } else {
+                aiResp = `Great idea! I've detected your concept. Ready to turn this into a short film script?`;
+            }
+
+            const aiDiv = document.createElement('div');
+            aiDiv.className = 'ai-output';
+            aiDiv.innerHTML = `${aiResp} <button class="create-film-btn" onclick="generateFilm('${lang}', '${input.value}')">Create My Film</button>`;
+            body.appendChild(aiDiv);
+            input.value = '';
+            body.scrollTop = body.scrollHeight;
+        }
+
+        function generateFilm(lang, idea) {
+            const body = document.getElementById('chatBody');
+            const titles = { 'Tamil': 'நிழல் உலகம்', 'Hindi': 'मायाजाल', 'English': 'The Neon Abyss' };
+            const genres = { 'Tamil': 'திரில்லர்', 'Hindi': 'रहस्यमयी', 'English': 'Sci-Fi Thriller' };
+
+            let content = `
+                <div class="ai-output" style="background:#000; border-left: 4px solid var(--netflix-red)">
+                    <h3 style="color:var(--netflix-red)">${titles[lang] || 'Project Alpha'}</h3>
+                    <p><b>Genre:</b> ${genres[lang] || 'Drama'}</p>
+                    <p><b>Language:</b> ${lang}</p><br>
+                    <p><b>Characters:</b><br>1. Aryan (Protagonist)<br>2. Zara (The Enigma)</p><br>
+                    <p><b>Story Summary:</b> A story based on your idea: "${idea.substring(0,30)}...". A journey into the unknown where reality blurs.</p><br>
+                    <p><b>5 Scene Screenplay:</b><br>
+                    1. INT. DARK ROOM - NIGHT: Aryan finds a glowing cube.<br>
+                    2. EXT. CITY STREET - DAY: The cube starts talking.<br>
+                    3. INT. LAB: Zara reveals the cube's origin.<br>
+                    4. EXT. ROOFTOP: A chase ensues.<br>
+                    5. INT. UNKNOWN DIMENSION: The final choice.</p><br>
+                    <p><b>Poster Concept:</b> A silhouette standing against a neon-grid sunset holding a glowing artifact.</p>
+                </div>
+            `;
+            
+            const div = document.createElement('div');
+            div.innerHTML = content;
+            body.appendChild(div);
+            body.scrollTop = body.scrollHeight;
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
